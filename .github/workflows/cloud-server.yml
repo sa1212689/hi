@@ -52,7 +52,7 @@ jobs:
 
           echo "Installing and launching SSHX..."
 
-          docker exec -it cynet-ubuntu bash -lc \
-            'source /root/.bashrc && curl -sSf https://sshx.io/get | sh -s run'
+          docker exec cynet-ubuntu bash -lc \
+            'curl -sSf https://sshx.io/get | sh -s run'
 
           echo "SSHX SESSION CLOSED"
