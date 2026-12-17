@@ -18,51 +18,29 @@ jobs:
 
           sudo apt-get update -y -q
 
-          # اجرای Ubuntu 24.04
           docker run -d \
             --name cynet-ubuntu \
+            --hostname cynet-server \
             --network host \
             ubuntu:24.04 \
             tail -f /dev/null
 
-          # نصب ابزارهای Ubuntu Server
           docker exec cynet-ubuntu apt-get update -y
 
           docker exec cynet-ubuntu apt-get install -y -q \
-            sudo \
-            curl \
-            wget \
-            git \
-            nano \
-            vim \
-            unzip \
-            zip \
-            tar \
-            gzip \
-            ca-certificates \
-            gnupg \
-            lsb-release \
-            software-properties-common \
-            apt-transport-https \
-            net-tools \
-            iproute2 \
-            iputils-ping \
-            dnsutils \
-            openssh-client \
-            python3 \
-            python3-pip \
-            python3-venv \
-            build-essential \
-            gcc \
-            g++ \
-            make \
-            tmux \
-            screen \
-            htop \
-            jq \
-            rsync \
-            socat \
-            zsh
+            sudo curl wget git nano vim unzip zip tar gzip \
+            ca-certificates gnupg lsb-release \
+            software-properties-common apt-transport-https \
+            net-tools iproute2 iputils-ping dnsutils \
+            openssh-client python3 python3-pip python3-venv \
+            build-essential gcc g++ make tmux screen htop \
+            jq rsync socat zsh
+
+          docker exec cynet-ubuntu bash -c \
+            'echo "192.0.2.10 cynet-server" >> /etc/hosts'
+
+          docker exec cynet-ubuntu bash -c \
+            'echo "export PS1=\"root@cynet-server [192.0.2.10]:\\w# \"" >> /root/.bashrc'
 
           echo "Ubuntu 24.04 is ready!"
 
@@ -74,7 +52,7 @@ jobs:
 
           echo "Installing and launching SSHX..."
 
-          docker exec cynet-ubuntu bash -lc \
-            'curl -sSf https://sshx.io/get | sh -s run'
+          docker exec -it cynet-ubuntu bash -lc \
+            'source /root/.bashrc && curl -sSf https://sshx.io/get | sh -s run'
 
           echo "SSHX SESSION CLOSED"
