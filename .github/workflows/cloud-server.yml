@@ -1,5 +1,5 @@
 
-name: 🖥️ CYNET Cloud Ubuntu Linux
+name: 🖥️ linux server
 
 on:
   workflow_dispatch:
@@ -12,9 +12,7 @@ jobs:
     steps:
       - name: 📦 Setup Ubuntu Linux Engine
         run: |
-          echo "=========================================================="
-          echo "  🖥️ INSTALLING UBUNTU LINUX..."
-          echo "=========================================================="
+          echo "Installing Ubuntu 24.04..."
 
           sudo apt-get update -y -q
 
@@ -34,44 +32,58 @@ jobs:
             net-tools iproute2 iputils-ping dnsutils \
             openssh-client python3 python3-pip python3-venv \
             build-essential gcc g++ make tmux screen htop \
-            jq rsync socat zsh
+            jq rsync socat zsh \
+            ttyd bash-completion locales
 
-          docker exec cynet-ubuntu bash -c \
-            'echo "192.0.2.10 cynet-server" >> /etc/hosts'
-
-          docker exec cynet-ubuntu bash -c \
-            'echo "export PS1=\"root@cynet-server [192.0.2.10]:\\w# \"" >> /root/.bashrc'
-
-          echo "Ubuntu 24.04 is ready!"
-
-      - name: 🌐 Launch Cloudflare TTYD Terminal
-        run: |
-          echo "=========================================================="
-          echo "  🚀 STARTING CLOUDFLARE WEB TERMINAL..."
-          echo "=========================================================="
-
-          # Install ttyd
           docker exec cynet-ubuntu bash -c '
-            apt-get update -y
-            apt-get install -y ttyd
+            echo "192.0.2.10 cynet-server" >> /etc/hosts
+
+            locale-gen en_US.UTF-8
+
+            cat >> /root/.bashrc <<EOF
+            export LANG=en_US.UTF-8
+            export TERM=xterm-256color
+            export COLORTERM=truecolor
+            export PS1="root@cynet-server [192.0.2.10]:\\w# "
+            shopt -s checkwinsize
+            shopt -s histappend
+            EOF
           '
 
-          # Start ttyd
-          docker exec -d cynet-ubuntu \
-            ttyd -i 0.0.0.0 -p 7681 bash
+          echo "Ubuntu installation completed!"
 
-          # Install cloudflared
+      - name: 🖥️ Configure Interactive TTYD
+        run: |
+          echo "Starting interactive terminal..."
+
+          # Start ttyd with interactive Bash
+          docker exec -d cynet-ubuntu \
+            ttyd \
+              --interface 0.0.0.0 \
+              --port 7681 \
+              --writable \
+              --client-option fontSize=15 \
+              --client-option theme='{"background":"#101010","foreground":"#eeeeee"}' \
+              bash --login -i
+
+          sleep 3
+
+          echo "TTYD is running on port 7681"
+
+      - name: 🌐 Launch Cloudflare Quick Tunnel
+        run: |
+          echo "Installing Cloudflare Tunnel..."
+
           wget -q \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb \
             -O cloudflared.deb
 
           sudo dpkg -i cloudflared.deb
 
-          echo "=========================================================="
-          echo "  🌍 YOUR WEB TERMINAL IS STARTING..."
-          echo "=========================================================="
+          echo "=================================================="
+          echo "       CYNET WEB TERMINAL IS STARTING"
+          echo "=================================================="
 
-          # Start Cloudflare Quick Tunnel
           cloudflared tunnel \
             --no-autoupdate \
             --url http://localhost:7681
